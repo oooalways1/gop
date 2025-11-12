@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 곱셈 마스터 - 3학년 2학기</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 게임 헤더 -->
+        <header class="game-header">
+            <div class="character-container">
+                <div class="character" id="mainCharacter">🐻</div>
+                <div class="character-speech" id="characterSpeech">안녕! 곱셈을 함께 배워보자!</div>
+            </div>
+            <div class="score-board">
+                <div class="score-item">
+                    <span class="score-label">닉네임</span>
+                    <span class="score-value" id="playerName">게스트</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">점수</span>
+                    <span class="score-value" id="score">0</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">레벨</span>
+                    <span class="score-value" id="level">1</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">연속정답</span>
+                    <span class="score-value" id="streak">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 게임 메인 영역 -->
+        <main class="game-main">
+            <!-- 문제 영역 -->
+            <div class="problem-section">
+                <div class="problem-container">
+                    <div class="problem-text" id="problemText">123 × 4 = ?</div>
+                    <div class="problem-type" id="problemType">세자리수 × 한자리수</div>
+                </div>
+            </div>
+
+            <!-- 답안 입력 영역 -->
+            <div class="answer-section">
+                <div class="answer-input-container">
+                    <input type="number" id="answerInput" placeholder="답을 입력하세요" autocomplete="off">
+                    <button class="submit-btn" id="submitBtn">확인</button>
+                </div>
+            </div>
+
+            <!-- 선택지 영역 (난이도에 따라 표시) -->
+            <div class="choices-section" id="choicesSection" style="display: none;">
+                <div class="choices-container">
+                    <button class="choice-btn" data-answer=""></button>
+                    <button class="choice-btn" data-answer=""></button>
+                    <button class="choice-btn" data-answer=""></button>
+                    <button class="choice-btn" data-answer=""></button>
+                </div>
+            </div>
+
+            <!-- 피드백 영역 -->
+            <div class="feedback-section" id="feedbackSection">
+                <div class="feedback-message" id="feedbackMessage"></div>
+                <div class="explanation" id="explanation" style="display: none;"></div>
+            </div>
+
+            <!-- 게임 컨트롤 -->
+            <div class="game-controls">
+                <button class="control-btn" id="newProblemBtn">새 문제</button>
+                <button class="control-btn" id="hintBtn">힌트</button>
+                <button class="control-btn" id="rankingBtn">🏆 랭킹</button>
+                <button class="control-btn" id="resetBtn">다시 시작</button>
+            </div>
+        </main>
+
+        <!-- 닉네임 입력 모달 -->
+        <div class="modal" id="nicknameModal">
+            <div class="modal-content">
+                <h2>🎮 닉네임을 입력하세요!</h2>
+                <div class="nickname-input-container">
+                    <input type="text" id="nicknameInput" placeholder="닉네임을 입력하세요 (최대 10자)" maxlength="10" autocomplete="off">
+                    <button class="control-btn" id="nicknameSubmitBtn">시작하기</button>
+                </div>
+                <div class="nickname-info">
+                    <p>💡 닉네임은 랭킹에 표시됩니다!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 레벨 선택 모달 -->
+        <div class="modal" id="levelModal" style="display: none;">
+            <div class="modal-content">
+                <h2>🎯 난이도를 선택하세요!</h2>
+                <div class="level-buttons">
+                    <button class="level-btn" data-level="1">
+                        <div class="level-title">쉬움</div>
+                        <div class="level-desc">몇십 × 몇</div>
+                    </button>
+                    <button class="level-btn" data-level="2">
+                        <div class="level-title">보통</div>
+                        <div class="level-desc">몇십 × 몇십</div>
+                    </button>
+                    <button class="level-btn" data-level="3">
+                        <div class="level-title">어려움</div>
+                        <div class="level-desc">세자리수 × 한자리수</div>
+                    </button>
+                    <button class="level-btn" data-level="4">
+                        <div class="level-title">매우 어려움</div>
+                        <div class="level-desc">세자리수 × 두자리수</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 랭킹 모달 -->
+        <div class="modal" id="rankingModal" style="display: none;">
+            <div class="modal-content ranking-modal">
+                <h2>🏆 실시간 랭킹</h2>
+                <div class="ranking-tabs">
+                    <button class="tab-btn active" data-tab="total">전체</button>
+                    <button class="tab-btn" data-tab="level1">쉬움</button>
+                    <button class="tab-btn" data-tab="level2">보통</button>
+                    <button class="tab-btn" data-tab="level3">어려움</button>
+                    <button class="tab-btn" data-tab="level4">매우어려움</button>
+                </div>
+                <div class="ranking-list" id="rankingList">
+                    <div class="loading">랭킹을 불러오는 중...</div>
+                </div>
+                <div class="ranking-controls">
+                    <button class="control-btn" id="refreshRankingBtn">새로고침</button>
+                    <button class="control-btn" id="closeRankingBtn">닫기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 게임 오버 모달 -->
+        <div class="modal" id="gameOverModal" style="display: none;">
+            <div class="modal-content">
+                <h2>🎉 게임 완료!</h2>
+                <div class="final-score">
+                    <div class="score-display">
+                        <span>최종 점수: </span>
+                        <span id="finalScore">0</span>
+                    </div>
+                    <div class="score-display">
+                        <span>최고 연속정답: </span>
+                        <span id="maxStreak">0</span>
+                    </div>
+                    <div class="score-display">
+                        <span>랭킹: </span>
+                        <span id="currentRank">-</span>
+                    </div>
+                </div>
+                <button class="control-btn" id="playAgainBtn">다시 플레이</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 소리 효과 -->
+    <audio id="correctSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+    <audio id="wrongSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+    <audio id="buttonSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT" type="audio/wav">
+    </audio>
+
+    <script src="script.js"></script>
+</body>
+</html>
